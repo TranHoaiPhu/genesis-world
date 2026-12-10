@@ -212,7 +212,7 @@ def test_plotter(tmp_path, monkeypatch, show_viewer, mpl_agg_backend, png_snapsh
         vec_step += 1
         return (positions - 0.5) * (0.05 * vec_step)
 
-    img_plotter = scene.add_recorder(
+    scene.add_recorder(
         data_func=image_data,
         rec_options=gs.recorders.MPLImagePlot(
             window_size=(200, 200),
@@ -220,7 +220,7 @@ def test_plotter(tmp_path, monkeypatch, show_viewer, mpl_agg_backend, png_snapsh
             show_window=False,
         ),
     )
-    vec_plotter = scene.add_recorder(
+    scene.add_recorder(
         data_func=vector_data,
         rec_options=gs.recorders.MPLVectorFieldPlot(
             window_size=(200, 200),
@@ -249,16 +249,13 @@ def test_plotter(tmp_path, monkeypatch, show_viewer, mpl_agg_backend, png_snapsh
     for rgb_diff in np.diff([data for data, _ in buffers], axis=0):
         assert rgb_diff.max() > 10.0
 
-    for extra_plotter in (img_plotter, vec_plotter):
-        extra_plotter.stop()
+    scene.stop_recording()
+
     for video_path in (img_video, vec_video):
         with av.open(video_path) as container:
             frames = [frame.to_ndarray(format="rgb24") for frame in container.decode(video=0)]
-        assert len(frames) == STEPS
+        assert len(frames) == STEPS + 1
         assert np.abs(frames[-1].astype(np.int16) - frames[0].astype(np.int16)).max() > 10
-
-    # Intentionally do not stop the recording to test the destructor
-    # scene.stop_recording()
 
 
 @pytest.mark.required
